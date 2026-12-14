@@ -1,0 +1,26 @@
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+export const userProfile = sqliteTable('user_profile', {
+  id: text('id').primaryKey().notNull(),
+  displayName: text('display_name').notNull().default('Daniel'),
+  language: text('language').notNull().default('es'),
+  unitWeight: text('unit_weight').$type<'kg' | 'lb'>().notNull().default('kg'),
+  unitLength: text('unit_length').notNull().default('cm'),
+  goal: text('goal').notNull().default('hypertrophy'),
+  level: text('level').notNull().default('intermediate'),
+  primaryDiscipline: text('primary_discipline').notNull().default('gym'),
+  bodyWeightKg: real('body_weight_kg').notNull().default(76),
+  weeklyWorkoutTarget: integer('weekly_workout_target').notNull().default(4),
+  dailyStepsTarget: integer('daily_steps_target').notNull().default(8000),
+  dailyMoveMinutesTarget: integer('daily_move_minutes_target').notNull().default(30),
+  dailyStretchMinutesTarget: integer('daily_stretch_minutes_target').notNull().default(5),
+  dailyCalorieTarget: integer('daily_calorie_target').notNull().default(2350),
+  dailyProteinTarget: integer('daily_protein_target').notNull().default(160),
+  dailyCarbsTarget: integer('daily_carbs_target').notNull().default(260),
+  dailyFatTarget: integer('daily_fat_target').notNull().default(70),
+  dailyWaterMlTarget: integer('daily_water_ml_target').notNull().default(2500),
+  defaultFastingProtocol: text('default_fasting_protocol').notNull().default('16:8'),
+  onboardingCompleted: integer('onboarding_completed').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});

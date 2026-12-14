@@ -1,16 +1,18 @@
 {
   "expo": {
-    "name": "peakbuddy-scaffold",
-    "slug": "peakbuddy-scaffold",
+    "name": "PeakBuddy",
+    "slug": "peakbuddy",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "peakbuddyscaffold",
+    "scheme": "peakbuddy",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.peakbuddy.app",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.peakbuddy.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -28,11 +30,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0F121C",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-sqlite",
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,
