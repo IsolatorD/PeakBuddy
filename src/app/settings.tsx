@@ -13,6 +13,7 @@ import { StepperRow } from '@/components/molecules/StepperRow';
 import { getUserProfile, updateUserProfile } from '@/db/database';
 import { setAppLanguage } from '@/i18n';
 import { useDbSnapshot } from '@/db/useDbSnapshot';
+import { getSentinelRelease, sendSentinelTestEvent } from '@/monitoring/sentinel';
 import { useAppStore } from '@/store/appStore';
 import { useAppTheme } from '@/theme/themeContext';
 import { FONT_WEIGHT, RADIUS, SPACING } from '@/theme/tokens';
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
   const [stepsTarget, setStepsTarget] = useState(profile.daily_steps_target);
   const [moveTarget, setMoveTarget] = useState(profile.daily_move_minutes_target);
   const [stretchTarget, setStretchTarget] = useState(profile.daily_stretch_minutes_target);
+  const [sentinelTestStatus, setSentinelTestStatus] = useState<string | null>(null);
 
   const saveGoals = (next: { steps?: number; move?: number; stretch?: number; unit?: 'kg' | 'lb' }) => {
     Haptics.selectionAsync();
@@ -170,6 +172,40 @@ export default function SettingsScreen() {
             </Text>
           </View>
         </Card>
+
+        {__DEV__ ? (
+          <Card>
+            <Text style={[styles.sectionTitle, { color: tokens.muted }]}>
+              Sentinel Monitoring ({getSentinelRelease()})
+            </Text>
+            <Text style={[styles.healthSub, { color: tokens.muted }]}>
+              {sentinelTestStatus ??
+                (isEs
+                  ? 'Conectado a sentinel.danrod.dev. Envía un evento de prueba para verificar.'
+                  : 'Connected to sentinel.danrod.dev. Send a test event to verify.')}
+            </Text>
+            <Pressable
+              onPress={async () => {
+                Haptics.selectionAsync();
+                setSentinelTestStatus(isEs ? 'Enviando evento...' : 'Sending event...');
+                const id = await sendSentinelTestEvent();
+                setSentinelTestStatus(
+                  id
+                    ? isEs
+                      ? `Evento enviado a Sentinel (ID: ${id})`
+                      : `Event sent to Sentinel (ID: ${id})`
+                    : isEs
+                      ? 'Sentinel inactivo (revisa EXPO_PUBLIC_SENTINEL_DSN)'
+                      : 'Sentinel disabled (check EXPO_PUBLIC_SENTINEL_DSN)',
+                );
+              }}
+              style={[styles.wizardBtn, { backgroundColor: tokens.softBrand }]}>
+              <Text style={[styles.chipText, { color: tokens.textBrand }]}>
+                {isEs ? 'Enviar evento de prueba a Sentinel' : 'Send test event to Sentinel'}
+              </Text>
+            </Pressable>
+          </Card>
+        ) : null}
 
         <Pressable onPress={() => router.push('/onboarding')} style={[styles.wizardBtn, { backgroundColor: tokens.elevated }]}>
           <Text style={[styles.chipText, { color: tokens.textBrand }]}>

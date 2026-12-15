@@ -1,27 +1,46 @@
 import '@/i18n';
 
-import { Stack } from 'expo-router';
+import { Stack, useNavigationContainerRef } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ErrorFallback } from '@/components/molecules/ErrorFallback';
 import { initDatabase } from '@/db/database';
+import {
+  captureAppError,
+  ErrorBoundary,
+  initSentinel,
+  instrumentNavigation,
+  trackBreadcrumb,
+} from '@/monitoring/sentinel';
 import { useAppStore } from '@/store/appStore';
 import { AppThemeProvider, useAppTheme } from '@/theme/themeContext';
 
+initSentinel();
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const { mode, tokens } = useAppTheme();
   const dbReady = useAppStore((s) => s.dbReady);
   const setDbReady = useAppStore((s) => s.setDbReady);
+  const navigationRef = useNavigationContainerRef();
+
+  useEffect(() => {
+    if (!navigationRef) return;
+    return instrumentNavigation(navigationRef);
+  }, [navigationRef]);
 
   useEffect(() => {
     try {
       initDatabase();
+      trackBreadcrumb('db', 'SQLite initialized');
       setDbReady(true);
+    } catch (error) {
+      captureAppError(error, { feature: 'sqlite_init' });
+      throw error;
     } finally {
       SplashScreen.hideAsync();
     }
@@ -67,7 +86,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AppThemeProvider>
-        <RootNavigator />
+        <ErrorBoundary fallback={(props) => <ErrorFallback {...props} />}>
+          <RootNavigator />
+        </ErrorBoundary>
       </AppThemeProvider>
     </GestureHandlerRootView>
   );

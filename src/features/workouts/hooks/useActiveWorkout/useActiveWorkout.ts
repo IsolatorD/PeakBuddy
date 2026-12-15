@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { addDailyActivity, saveCompletedWorkout } from '@/db/database';
 import { cancelRestTimerNotification } from '@/features/notifications/localNotifications';
 import { calculateMetCalories } from '@/features/workouts/engine';
+import { trackBreadcrumb } from '@/monitoring/sentinel';
 import { buildActiveWorkoutSession, useActiveWorkoutStore } from '@/store/activeWorkoutStore';
 import { useAppStore } from '@/store/appStore';
 
@@ -106,6 +107,11 @@ export function useActiveWorkout(routineId?: string): UseActiveWorkoutReturn {
         sets: flatSets,
       });
       addDailyActivity({ activeMinutes: durationMinutes, caloriesBurned });
+      trackBreadcrumb('workout', 'Completed workout session', {
+        routineId: activeSession.routineId,
+        durationMinutes,
+        totalVolumeKg,
+      });
       clearSession();
       bumpRefresh();
       router.back();

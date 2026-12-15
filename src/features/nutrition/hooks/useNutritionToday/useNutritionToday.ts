@@ -25,6 +25,7 @@ import {
   formatDurationHms,
 } from '@/features/nutrition/fastingStats';
 import { getFastingPhase } from '@/features/workouts/engine';
+import { trackBreadcrumb } from '@/monitoring/sentinel';
 import { useAppStore } from '@/store/appStore';
 
 import type { FastingProtocolOption, UseNutritionTodayReturn } from './useNutritionTodayInterface';
@@ -99,6 +100,10 @@ export function useNutritionToday(selectedDateIso: string = todayIso()): UseNutr
     onStartFast: (customStartedAtIso?: string) => {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       const started = startFasting(selectedProtocol.label, selectedProtocol.hours, customStartedAtIso);
+      trackBreadcrumb('fasting', 'Started fasting session', {
+        protocol: selectedProtocol.label,
+        targetHours: selectedProtocol.hours,
+      });
       const elapsed = Math.max(0, Math.floor((Date.now() - new Date(started.started_at).getTime()) / 1000));
       const remSec = Math.max(60, selectedProtocol.hours * 3600 - elapsed);
       void scheduleFastingCompleteNotification({
@@ -115,6 +120,7 @@ export function useNutritionToday(selectedDateIso: string = todayIso()): UseNutr
     onConfirmEndFast: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       endActiveFasting();
+      trackBreadcrumb('fasting', 'Ended fasting session', { elapsedSeconds });
       void cancelFastingNotification();
       bumpRefresh();
     },
