@@ -23,23 +23,32 @@ export interface NutritionLogRow {
   fat_g: number;
 }
 
-export function getTodayWaterMl(): number {
+export function getWaterMlForDate(dateIso: string = todayIso()): number {
   const [row] = db
     .select({ total: sum(waterLogs.amountMl) })
     .from(waterLogs)
-    .where(and(eq(waterLogs.dateIso, todayIso()), isNull(waterLogs.deletedAt)))
+    .where(and(eq(waterLogs.dateIso, dateIso), isNull(waterLogs.deletedAt)))
     .all();
   return Math.max(0, Number(row?.total ?? 0));
 }
 
-export function logWaterMl(amountMl: number): number {
-  db.insert(waterLogs)
-    .values({ id: newId(), dateIso: todayIso(), amountMl, loggedAt: nowIso() })
-    .run();
-  return getTodayWaterMl();
+export function getTodayWaterMl(): number {
+  return getWaterMlForDate(todayIso());
 }
 
-export function getTodayNutritionTotals(): { calories: number; protein: number; carbs: number; fat: number } {
+export function logWaterMl(amountMl: number, dateIso: string = todayIso()): number {
+  db.insert(waterLogs)
+    .values({ id: newId(), dateIso, amountMl, loggedAt: nowIso() })
+    .run();
+  return getWaterMlForDate(dateIso);
+}
+
+export function getNutritionTotalsForDate(dateIso: string = todayIso()): {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+} {
   const [row] = db
     .select({
       calories: sum(nutritionLogs.calories),
@@ -48,7 +57,7 @@ export function getTodayNutritionTotals(): { calories: number; protein: number; 
       fat: sum(nutritionLogs.fatG),
     })
     .from(nutritionLogs)
-    .where(and(eq(nutritionLogs.dateIso, todayIso()), isNull(nutritionLogs.deletedAt)))
+    .where(and(eq(nutritionLogs.dateIso, dateIso), isNull(nutritionLogs.deletedAt)))
     .all();
 
   return {
@@ -59,6 +68,10 @@ export function getTodayNutritionTotals(): { calories: number; protein: number; 
   };
 }
 
+export function getTodayNutritionTotals(): { calories: number; protein: number; carbs: number; fat: number } {
+  return getNutritionTotalsForDate(todayIso());
+}
+
 export function logQuickNutrition(params: {
   label: string;
   calories: number;
@@ -66,12 +79,13 @@ export function logQuickNutrition(params: {
   carbsG: number;
   fatG: number;
   mealType?: string;
+  dateIso?: string;
 }): void {
   const ts = nowIso();
   db.insert(nutritionLogs)
     .values({
       id: newId(),
-      dateIso: todayIso(),
+      dateIso: params.dateIso ?? todayIso(),
       mealType: params.mealType ?? 'snacks',
       label: params.label,
       servings: 1,
@@ -130,11 +144,11 @@ export function createFoodItem(params: {
   return id;
 }
 
-export function getTodayNutritionLogs(): NutritionLogRow[] {
+export function getNutritionLogsForDate(dateIso: string = todayIso()): NutritionLogRow[] {
   return db
     .select()
     .from(nutritionLogs)
-    .where(and(eq(nutritionLogs.dateIso, todayIso()), isNull(nutritionLogs.deletedAt)))
+    .where(and(eq(nutritionLogs.dateIso, dateIso), isNull(nutritionLogs.deletedAt)))
     .orderBy(desc(nutritionLogs.createdAt))
     .all()
     .map((l) => ({
@@ -146,6 +160,30 @@ export function getTodayNutritionLogs(): NutritionLogRow[] {
       carbs_g: l.carbsG,
       fat_g: l.fatG,
     }));
+}
+
+export function getTodayNutritionLogs(): NutritionLogRow[] {
+  return getNutritionLogsForDate(todayIso());
+}
+
+export function getNutritionStatusByDate(calorieTarget: number): Record<string, 'done' | 'partial'> {
+  const rows = db
+    .select({
+      dateIso: nutritionLogs.dateIso,
+      calories: sum(nutritionLogs.calories),
+    })
+    .from(nutritionLogs)
+    .where(isNull(nutritionLogs.deletedAt))
+    .groupBy(nutritionLogs.dateIso)
+    .all();
+
+  const map: Record<string, 'done' | 'partial'> = {};
+  for (const r of rows) {
+    const cals = Number(r.calories ?? 0);
+    if (cals <= 0) continue;
+    map[r.dateIso] = cals >= calorieTarget * 0.75 ? 'done' : 'partial';
+  }
+  return map;
 }
 
 export function deleteNutritionLog(id: string): void {

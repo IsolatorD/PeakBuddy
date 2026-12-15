@@ -1,140 +1,61 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-  addDailyActivity,
-  getLastCompletedSetsForExercise,
-  getRoutineExercises,
-  getUserProfile,
-  listRoutines,
-  saveCompletedWorkout,
-} from '@/db/database';
-import {
-  cancelRestTimerNotification,
-  scheduleRestTimerNotification,
-} from '@/features/notifications/localNotifications';
-import { calculateMetCalories, suggestProgressiveOverload } from '@/features/workouts/engine';
+import { addDailyActivity, saveCompletedWorkout } from '@/db/database';
+import { cancelRestTimerNotification } from '@/features/notifications/localNotifications';
+import { calculateMetCalories } from '@/features/workouts/engine';
+import { buildActiveWorkoutSession, useActiveWorkoutStore } from '@/store/activeWorkoutStore';
 import { useAppStore } from '@/store/appStore';
 
-import type { ActiveExercise, UseActiveWorkoutReturn } from './useActiveWorkoutInterface';
+import type { UseActiveWorkoutReturn } from './useActiveWorkoutInterface';
 
 export function useActiveWorkout(routineId?: string): UseActiveWorkoutReturn {
   const { i18n } = useTranslation();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
 
-  const initialData = useMemo(() => {
-    const profile = getUserProfile();
-    const matched = listRoutines().find((r) => r.id === routineId);
-    const items = matched ? getRoutineExercises(matched.id) : getRoutineExercises('rt-push-a');
-    const lang = i18n.language === 'en' ? 'en' : 'es';
+  const session = useActiveWorkoutStore((s) => s.session);
+  const initSessionIfEmpty = useActiveWorkoutStore((s) => s.initSessionIfEmpty);
+  const toggleSetDone = useActiveWorkoutStore((s) => s.toggleSetDone);
+  const updateSetField = useActiveWorkoutStore((s) => s.updateSetField);
+  const addSet = useActiveWorkoutStore((s) => s.addSet);
+  const adjustRest = useActiveWorkoutStore((s) => s.adjustRest);
+  const skipRest = useActiveWorkoutStore((s) => s.skipRest);
+  const clearSession = useActiveWorkoutStore((s) => s.clearSession);
 
-    const activeExercises: ActiveExercise[] = items.map((item) => {
-      const prevSets = getLastCompletedSetsForExercise(item.exerciseId);
-      const overload = suggestProgressiveOverload(prevSets, item.repRangeMin, item.repRangeMax, 2.5);
-      const suggestedWeight = overload.suggestedWeightKg > 0 ? String(overload.suggestedWeightKg) : '60';
+  const [initialDraft] = useState(() => buildActiveWorkoutSession(routineId, i18n.language));
 
-      return {
-        exerciseId: item.exerciseId,
-        name: lang === 'en' ? item.nameEn : item.nameEs,
-        repRangeMin: item.repRangeMin,
-        repRangeMax: item.repRangeMax,
-        restSeconds: item.restSeconds,
-        overload,
-        sets: Array.from({ length: item.targetSets }).map((_, idx) => {
-          const prevMatch = prevSets[idx];
-          const prevLabel = prevMatch ? `${prevMatch.weightKg}×${prevMatch.reps}` : '—';
-          return {
-            type: idx === 0 ? 'W' : 'N',
-            prevLabel,
-            weight: idx === 0 ? '40' : prevMatch ? String(prevMatch.weightKg) : suggestedWeight,
-            reps: prevMatch ? String(prevMatch.reps) : String(item.repRangeMin),
-            done: false,
-          };
-        }),
-      };
-    });
+  useEffect(() => {
+    initSessionIfEmpty(initialDraft);
+  }, [initSessionIfEmpty, initialDraft]);
 
-    return {
-      profile,
-      routineName: matched?.name ?? 'Entrenamiento Libre',
-      activeExercises,
-    };
-  }, [routineId, i18n.language]);
-
-  const [exercises, setExercises] = useState<ActiveExercise[]>(initialData.activeExercises);
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [restSec, setRestSec] = useState(0);
+  const activeSession = session ?? initialDraft;
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setElapsedSec((prev) => prev + 1);
-      setRestSec((prev) => (prev > 0 ? prev - 1 : 0));
+      setNowMs(Date.now());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
+  const elapsedSec = Math.max(0, Math.floor((nowMs - activeSession.startedAtMs) / 1000));
+  const restSec = activeSession.restEndsAtMs
+    ? Math.max(0, Math.ceil((activeSession.restEndsAtMs - nowMs) / 1000))
+    : 0;
+
   return {
-    routineName: initialData.routineName,
-    unitWeight: initialData.profile.unit_weight,
-    exercises,
+    routineName: activeSession.routineName,
+    unitWeight: activeSession.unitWeight,
+    exercises: activeSession.exercises,
     elapsedSec,
     restSec,
-    toggleSetDone: (exIdx, setIdx) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      setExercises((prev) =>
-        prev.map((ex, eI) =>
-          eI !== exIdx
-            ? ex
-            : {
-                ...ex,
-                sets: ex.sets.map((s, sI) => {
-                  if (sI !== setIdx) return s;
-                  const nextDone = !s.done;
-                  if (nextDone) {
-                    setRestSec(ex.restSeconds);
-                    void scheduleRestTimerNotification({
-                      secondsFromNow: ex.restSeconds,
-                      title: 'PeakBuddy',
-                      body: `${ex.name} — ¡Descanso terminado!`,
-                    });
-                  }
-                  return { ...s, done: nextDone };
-                }),
-              }
-        )
-      );
-    },
-    updateSetField: (exIdx, setIdx, field, value) => {
-      setExercises((prev) =>
-        prev.map((ex, eI) =>
-          eI !== exIdx
-            ? ex
-            : { ...ex, sets: ex.sets.map((s, sI) => (sI !== setIdx ? s : { ...s, [field]: value })) }
-        )
-      );
-    },
-    addSet: (exIdx) => {
-      setExercises((prev) =>
-        prev.map((ex, eI) => {
-          if (eI !== exIdx) return ex;
-          const last = ex.sets[ex.sets.length - 1];
-          return {
-            ...ex,
-            sets: [
-              ...ex.sets,
-              { type: 'N', prevLabel: last?.prevLabel ?? '—', weight: last?.weight ?? '60', reps: last?.reps ?? '10', done: false },
-            ],
-          };
-        })
-      );
-    },
-    adjustRest: (deltaSec) => setRestSec((s) => Math.max(0, s + deltaSec)),
-    skipRest: () => {
-      setRestSec(0);
-      void cancelRestTimerNotification();
-    },
+    toggleSetDone,
+    updateSetField,
+    addSet,
+    adjustRest,
+    skipRest,
     finishWorkout: () => {
       void cancelRestTimerNotification();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -148,7 +69,7 @@ export function useActiveWorkout(routineId?: string): UseActiveWorkoutReturn {
         isCompleted: boolean;
       }> = [];
 
-      exercises.forEach((ex) => {
+      activeSession.exercises.forEach((ex) => {
         ex.sets.forEach((s, idx) => {
           const w = Number.parseFloat(s.weight) || 0;
           const r = Number.parseInt(s.reps, 10) || 0;
@@ -165,18 +86,27 @@ export function useActiveWorkout(routineId?: string): UseActiveWorkoutReturn {
       });
 
       const durationMinutes = Math.max(1, Math.round(elapsedSec / 60));
-      const caloriesBurned = calculateMetCalories('gym', durationMinutes, initialData.profile.body_weight_kg, 'moderate');
+      const caloriesBurned = calculateMetCalories(
+        'gym',
+        durationMinutes,
+        activeSession.bodyWeightKg,
+        'moderate',
+      );
 
       saveCompletedWorkout({
-        routineId: routineId && routineId !== 'free' ? routineId : undefined,
+        routineId:
+          activeSession.routineId && activeSession.routineId !== 'free'
+            ? activeSession.routineId
+            : undefined,
         discipline: 'gym',
-        name: initialData.routineName,
+        name: activeSession.routineName,
         durationSeconds: Math.max(60, elapsedSec),
         totalVolumeKg,
         caloriesBurned,
         sets: flatSets,
       });
       addDailyActivity({ activeMinutes: durationMinutes, caloriesBurned });
+      clearSession();
       bumpRefresh();
       router.back();
     },

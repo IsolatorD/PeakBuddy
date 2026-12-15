@@ -1,0 +1,1 @@
+export const WORKOUT_BANNER_TICK_MS = 1000;

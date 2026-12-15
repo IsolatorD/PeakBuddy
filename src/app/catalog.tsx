@@ -1,14 +1,14 @@
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { ChevronLeft, Plus, Search, X } from 'lucide-react-native';
+import { ChevronLeft, Plus, Search } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { createCustomExercise, listExercises, type ExerciseRow } from '@/db/database';
+import { listExercises, type ExerciseRow } from '@/db/database';
+import { useDbSnapshot } from '@/db/useDbSnapshot';
+import { CustomExerciseSheet } from '@/features/workouts/components/CustomExerciseSheet';
 import type { MuscleGroup } from '@/features/workouts/engine';
-import { useAppStore } from '@/store/appStore';
 import { useAppTheme } from '@/theme/themeContext';
 import { FONT_WEIGHT, RADIUS, SPACING, TOUCH_MIN } from '@/theme/tokens';
 
@@ -27,21 +27,14 @@ export default function CatalogScreen() {
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const refreshTick = useAppStore((s) => s.refreshTick);
-  const bumpRefresh = useAppStore((s) => s.bumpRefresh);
   const isEs = i18n.language !== 'en';
 
   const [query, setQuery] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<'all' | MuscleGroup>('all');
   const [selected, setSelected] = useState<ExerciseRow | null>(null);
   const [creating, setCreating] = useState(false);
-  const [customName, setCustomName] = useState('');
-  const [customMuscle, setCustomMuscle] = useState<MuscleGroup>('chest');
 
-  const exercises = useMemo(() => {
-    void refreshTick;
-    return listExercises();
-  }, [refreshTick]);
+  const exercises = useDbSnapshot(() => listExercises());
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -51,20 +44,6 @@ export default function CatalogScreen() {
       return matchM && matchQ;
     });
   }, [exercises, query, muscleFilter]);
-
-  const handleCreateCustom = () => {
-    if (!customName.trim()) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    createCustomExercise({
-      nameEs: customName.trim(),
-      nameEn: customName.trim(),
-      primaryMuscle: customMuscle,
-      equipment: 'custom',
-    });
-    setCustomName('');
-    setCreating(false);
-    bumpRefresh();
-  };
 
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg, paddingTop: insets.top }}>
@@ -99,7 +78,7 @@ export default function CatalogScreen() {
         </View>
         {!selected ? (
           <Pressable
-            onPress={() => setCreating((v) => !v)}
+            onPress={() => setCreating(true)}
             style={{
               height: 40,
               paddingHorizontal: 12,
@@ -109,9 +88,9 @@ export default function CatalogScreen() {
               alignItems: 'center',
               gap: 4,
             }}>
-            {creating ? <X size={15} color={tokens.textBrand} /> : <Plus size={15} color={tokens.textBrand} />}
+            <Plus size={15} color={tokens.textBrand} />
             <Text style={{ fontSize: 12, fontWeight: FONT_WEIGHT.title, color: tokens.textBrand }}>
-              {creating ? (isEs ? 'Cerrar' : 'Close') : isEs ? 'Propio' : 'Custom'}
+              {isEs ? 'Propio' : 'Custom'}
             </Text>
           </Pressable>
         ) : null}
@@ -151,73 +130,6 @@ export default function CatalogScreen() {
         </ScrollView>
       ) : (
         <View style={{ flex: 1 }}>
-          {creating ? (
-            <View
-              style={{
-                margin: SPACING.lg,
-                padding: SPACING.lg,
-                borderRadius: RADIUS.xl,
-                backgroundColor: tokens.surface,
-                borderWidth: 1,
-                borderColor: tokens.brandPrimary,
-                gap: SPACING.md,
-              }}>
-              <Text style={{ fontSize: 14, fontWeight: FONT_WEIGHT.title, color: tokens.text }}>
-                {isEs ? 'Crear ejercicio personalizado' : 'Create custom exercise'}
-              </Text>
-              <TextInput
-                value={customName}
-                onChangeText={setCustomName}
-                placeholder={isEs ? 'Ej. Press en máquina convergente' : 'e.g. Converging Chest Press'}
-                placeholderTextColor={tokens.muted}
-                style={{
-                  height: TOUCH_MIN,
-                  paddingHorizontal: SPACING.md,
-                  borderRadius: RADIUS.md,
-                  backgroundColor: tokens.inputBg,
-                  borderWidth: 1,
-                  borderColor: tokens.inputBorder,
-                  color: tokens.text,
-                }}
-              />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                {FILTERS.filter((f) => f.id !== 'all').map((f) => (
-                  <Pressable
-                    key={f.id}
-                    onPress={() => setCustomMuscle(f.id as MuscleGroup)}
-                    style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: RADIUS.md,
-                      backgroundColor: customMuscle === f.id ? tokens.brandPrimary : tokens.elevated,
-                    }}>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        fontWeight: FONT_WEIGHT.title,
-                        color: customMuscle === f.id ? tokens.onBrandPrimary : tokens.muted,
-                      }}>
-                      {isEs ? f.es : f.en}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-              <Pressable
-                onPress={handleCreateCustom}
-                style={{
-                  height: TOUCH_MIN,
-                  borderRadius: RADIUS.md,
-                  backgroundColor: tokens.brandPrimary,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <Text style={{ fontSize: 13, fontWeight: FONT_WEIGHT.title, color: tokens.onBrandPrimary }}>
-                  {isEs ? 'Guardar ejercicio' : 'Save exercise'}
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
-
           {/* Search & Filters */}
           <View style={{ paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, gap: SPACING.sm }}>
             <View
@@ -303,6 +215,7 @@ export default function CatalogScreen() {
           />
         </View>
       )}
+      <CustomExerciseSheet visible={creating} onClose={() => setCreating(false)} />
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Cloud, Heart } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { ScreenHeader } from '@/components/molecules/ScreenHeader';
 import { StepperRow } from '@/components/molecules/StepperRow';
 import { getUserProfile, updateUserProfile } from '@/db/database';
 import { setAppLanguage } from '@/i18n';
+import { useDbSnapshot } from '@/db/useDbSnapshot';
 import { useAppStore } from '@/store/appStore';
 import { useAppTheme } from '@/theme/themeContext';
 import { FONT_WEIGHT, RADIUS, SPACING } from '@/theme/tokens';
@@ -20,14 +21,10 @@ export default function SettingsScreen() {
   const { mode, tokens, setMode } = useAppTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const refreshTick = useAppStore((s) => s.refreshTick);
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
   const isEs = i18n.language !== 'en';
 
-  const profile = useMemo(() => {
-    void refreshTick;
-    return getUserProfile();
-  }, [refreshTick]);
+  const profile = useDbSnapshot(() => getUserProfile());
 
   const [stepsTarget, setStepsTarget] = useState(profile.daily_steps_target);
   const [moveTarget, setMoveTarget] = useState(profile.daily_move_minutes_target);

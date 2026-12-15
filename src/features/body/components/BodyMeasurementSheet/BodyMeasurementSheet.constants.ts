@@ -1,0 +1,1 @@
+export const BODY_MEASUREMENT_MIN_WEIGHT_KG = 30;

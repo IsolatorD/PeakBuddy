@@ -2,8 +2,10 @@ import { Tabs } from 'expo-router';
 import { BarChart3, Dumbbell, Home, Leaf } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ActiveWorkoutBanner } from '@/features/workouts/components/ActiveWorkoutBanner';
 import { useAppTheme } from '@/theme/themeContext';
 
 export default function TabsLayout() {
@@ -11,7 +13,10 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
+  const tabBarHeight = 60 + insets.bottom;
+
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -20,7 +25,7 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: tokens.tabBg,
           borderTopColor: tokens.border,
-          height: 60 + insets.bottom,
+          height: tabBarHeight,
           paddingTop: 6,
           paddingBottom: Math.max(8, insets.bottom),
         },
@@ -58,5 +63,7 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    <ActiveWorkoutBanner bottomOffset={tabBarHeight + 8} />
+    </View>
   );
 }

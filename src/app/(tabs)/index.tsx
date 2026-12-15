@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Check, Clock, Droplets, Flame, Play, Plus, Settings } from 'lucide-react-native';
-import React from 'react';
+import { Check, Clock, Droplets, Flame, Pencil, Play, Plus, Settings, Smile } from 'lucide-react-native';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Card } from '@/components/atoms/Card';
 import { ProgressBar } from '@/components/atoms/ProgressBar';
 import { PeakyMascot } from '@/components/atoms/PeakyMascot';
+import { CheckInSheet } from '@/features/today/components/CheckInSheet';
+import { StepsEditSheet } from '@/features/today/components/StepsEditSheet';
 import { useTodayDashboard } from '@/features/today/hooks/useTodayDashboard';
 import { useAppTheme } from '@/theme/themeContext';
 import { FONT_WEIGHT, RADIUS, SPACING, TOUCH_MIN } from '@/theme/tokens';
@@ -24,8 +26,11 @@ export default function TodayScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const vm = useTodayDashboard();
+  const [checkInOpen, setCheckInOpen] = useState(false);
+  const [stepsEditOpen, setStepsEditOpen] = useState(false);
 
   return (
+    <>
     <ScrollView
       style={[styles.screen, { backgroundColor: tokens.bg }]}
       contentInsetAdjustmentBehavior="automatic"
@@ -40,12 +45,20 @@ export default function TodayScreen() {
           </Text>
           <Text style={[styles.subtitle, { color: tokens.muted }]}>{t('today.subtitle')}</Text>
         </View>
-        <Pressable
-          onPress={() => router.push('/settings')}
-          accessibilityLabel={t('settings.title')}
-          style={[styles.iconButton, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
-          <Settings size={19} color={tokens.text} />
-        </Pressable>
+        <View style={styles.inlineRow}>
+          <Pressable
+            onPress={() => setCheckInOpen(true)}
+            accessibilityLabel="Check-in diario"
+            style={[styles.iconButton, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
+            <Smile size={19} color={tokens.textBrand} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/settings')}
+            accessibilityLabel={t('settings.title')}
+            style={[styles.iconButton, { backgroundColor: tokens.surface, borderColor: tokens.border }]}>
+            <Settings size={19} color={tokens.text} />
+          </Pressable>
+        </View>
       </View>
 
       <Pressable onPress={vm.onTapPeaky}>
@@ -73,15 +86,25 @@ export default function TodayScreen() {
             </View>
             <View style={styles.rowBetween}>
               {vm.weekLabels.map((label, idx) => {
-                const done = idx < vm.weeklyDone;
+                const done = vm.trainedWeekdays.includes(idx);
+                const isToday = idx === vm.todayWeekdayIndex;
                 return (
                   <View
                     key={idx}
-                    style={[styles.dayDot, { backgroundColor: done ? tokens.brandPrimary : tokens.elevated }]}>
+                    style={[
+                      styles.dayDot,
+                      {
+                        backgroundColor: done ? tokens.brandPrimary : tokens.elevated,
+                        borderWidth: isToday && !done ? 1.5 : 0,
+                        borderColor: isToday ? tokens.brandPrimary : 'transparent',
+                      },
+                    ]}>
                     {done ? (
                       <Check size={15} color={tokens.onBrandPrimary} strokeWidth={2.5} />
                     ) : (
-                      <Text style={[styles.smallBold, { color: tokens.muted }]}>{label}</Text>
+                      <Text style={[styles.smallBold, { color: isToday ? tokens.textBrand : tokens.muted }]}>
+                        {label}
+                      </Text>
                     )}
                   </View>
                 );
@@ -167,13 +190,16 @@ export default function TodayScreen() {
         </Card>
       </Pressable>
 
-      <Pressable onPress={() => router.push('/settings')}>
+      <Pressable onPress={() => setStepsEditOpen(true)}>
         <Card>
           <View style={styles.rowBetween}>
             <Text style={[styles.smallBold, { color: tokens.text }]}>{t('today.stepsAndGoals')}</Text>
-            <Text style={[styles.tabularBold, { color: tokens.textBrand }]}>
-              {vm.activity.steps_count.toLocaleString()} / {vm.profile.daily_steps_target.toLocaleString()}
-            </Text>
+            <View style={styles.inlineRow}>
+              <Text style={[styles.tabularBold, { color: tokens.textBrand }]}>
+                {vm.activity.steps_count.toLocaleString()} / {vm.profile.daily_steps_target.toLocaleString()}
+              </Text>
+              <Pencil size={13} color={tokens.muted} />
+            </View>
           </View>
           <View style={styles.splitRow}>
             <View style={[styles.statPill, { backgroundColor: tokens.elevated }]}>
@@ -192,6 +218,14 @@ export default function TodayScreen() {
         </Card>
       </Pressable>
     </ScrollView>
+    <CheckInSheet visible={checkInOpen} onClose={() => setCheckInOpen(false)} />
+    <StepsEditSheet
+      visible={stepsEditOpen}
+      currentSteps={vm.activity.steps_count}
+      targetSteps={vm.profile.daily_steps_target}
+      onClose={() => setStepsEditOpen(false)}
+    />
+    </>
   );
 }
 

@@ -1,0 +1,47 @@
+import { StyleSheet } from 'react-native';
+
+import { FONT_WEIGHT, RADIUS, SPACING, TOUCH_MIN } from '@/theme/tokens';
+
+export const styles = StyleSheet.create({
+  fieldBlock: {
+    gap: SPACING.xs,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: FONT_WEIGHT.title,
+  },
+  input: {
+    height: TOUCH_MIN,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.md,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    fontSize: 14,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: RADIUS.md,
+    borderCurve: 'continuous',
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: FONT_WEIGHT.title,
+  },
+  saveBtn: {
+    height: 48,
+    borderRadius: RADIUS.lg,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveText: {
+    fontSize: 14,
+    fontWeight: FONT_WEIGHT.title,
+  },
+});

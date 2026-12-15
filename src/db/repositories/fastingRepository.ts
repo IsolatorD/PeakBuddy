@@ -32,8 +32,13 @@ export function getActiveFasting(): FastingSessionRow | null {
   };
 }
 
-export function startFasting(protocol: string, targetHours: number): FastingSessionRow {
+export function startFasting(
+  protocol: string,
+  targetHours: number,
+  customStartedAt?: string,
+): FastingSessionRow {
   const ts = nowIso();
+  const startedAt = customStartedAt ?? ts;
   const id = newId();
   db.update(fastingSessions)
     .set({ status: 'completed', endedAt: ts, updatedAt: ts })
@@ -45,14 +50,22 @@ export function startFasting(protocol: string, targetHours: number): FastingSess
       id,
       protocol,
       targetHours,
-      startedAt: ts,
+      startedAt,
       status: 'active',
       createdAt: ts,
       updatedAt: ts,
     })
     .run();
 
-  return { id, protocol, target_hours: targetHours, started_at: ts, ended_at: null, status: 'active' };
+  return { id, protocol, target_hours: targetHours, started_at: startedAt, ended_at: null, status: 'active' };
+}
+
+export function updateActiveFastingStartTime(startedAt: string): void {
+  const ts = nowIso();
+  db.update(fastingSessions)
+    .set({ startedAt, updatedAt: ts })
+    .where(eq(fastingSessions.status, 'active'))
+    .run();
 }
 
 export function endActiveFasting(): void {
@@ -61,4 +74,28 @@ export function endActiveFasting(): void {
     .set({ status: 'completed', endedAt: ts, updatedAt: ts })
     .where(eq(fastingSessions.status, 'active'))
     .run();
+}
+
+export function listCompletedFastingSessions(limit = 60): Array<{
+  id: string;
+  protocol: string;
+  targetHours: number;
+  startedAt: string;
+  endedAt: string;
+}> {
+  return db
+    .select()
+    .from(fastingSessions)
+    .where(and(eq(fastingSessions.status, 'completed'), isNull(fastingSessions.deletedAt)))
+    .orderBy(desc(fastingSessions.endedAt))
+    .limit(limit)
+    .all()
+    .filter((r): r is typeof r & { endedAt: string } => Boolean(r.endedAt))
+    .map((r) => ({
+      id: r.id,
+      protocol: r.protocol,
+      targetHours: r.targetHours,
+      startedAt: r.startedAt,
+      endedAt: r.endedAt,
+    }));
 }

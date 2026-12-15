@@ -1,0 +1,1 @@
+export const FASTING_END_SHEET_MAX_RATIO = 0.65;

@@ -1,0 +1,5 @@
+export const FOOD_MACRO_ESTIMATE = {
+  PROTEIN_KCAL_PER_G: 4,
+  CARBS_DIVISOR: 6,
+  FAT_DIVISOR: 27,
+} as const;

@@ -11,6 +11,8 @@ export interface UseTodayDashboardReturn {
   fastingHours: number;
   fastingPhase: FastingPhaseKey;
   weeklyDone: number;
+  trainedWeekdays: number[];
+  todayWeekdayIndex: number;
   firstRoutine: RoutineSummary | undefined;
   activity: DailyActivityRow;
   peakyMessage: string;

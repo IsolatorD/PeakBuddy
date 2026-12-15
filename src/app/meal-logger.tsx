@@ -1,18 +1,20 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
-import { ChevronLeft, Plus, Trash2, X } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ChevronLeft, Plus, Trash2 } from 'lucide-react-native';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  createFoodItem,
   deleteNutritionLog,
-  getTodayNutritionLogs,
+  getNutritionLogsForDate,
   listFoodItems,
   logQuickNutrition,
+  todayIso,
 } from '@/db/database';
+import { useDbSnapshot } from '@/db/useDbSnapshot';
+import { FrequentFoodSheet } from '@/features/nutrition/components/FrequentFoodSheet';
 import { useAppStore } from '@/store/appStore';
 import { useAppTheme } from '@/theme/themeContext';
 import { FONT_WEIGHT, RADIUS, SPACING, TOUCH_MIN } from '@/theme/tokens';
@@ -25,26 +27,21 @@ const MEAL_TYPES = [
 ] as const;
 
 export default function MealLoggerScreen() {
+  const { date } = useLocalSearchParams<{ date?: string }>();
+  const targetDateIso = date ?? todayIso();
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const refreshTick = useAppStore((s) => s.refreshTick);
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
   const isEs = i18n.language !== 'en';
 
   const [mealType, setMealType] = useState<'breakfast' | 'lunch' | 'dinner' | 'snacks'>('breakfast');
   const [creating, setCreating] = useState(false);
-  const [foodName, setFoodName] = useState('');
-  const [kcal, setKcal] = useState('');
-  const [protein, setProtein] = useState('');
 
-  const { foods, logs } = useMemo(() => {
-    void refreshTick;
-    return {
-      foods: listFoodItems(),
-      logs: getTodayNutritionLogs(),
-    };
-  }, [refreshTick]);
+  const { foods, logs } = useDbSnapshot(() => ({
+    foods: listFoodItems(),
+    logs: getNutritionLogsForDate(targetDateIso),
+  }));
 
   const logsForMeal = logs.filter((l) => l.meal_type === mealType);
 
@@ -57,26 +54,8 @@ export default function MealLoggerScreen() {
       carbsG: f.carbs_g,
       fatG: f.fat_g,
       mealType,
+      dateIso: targetDateIso,
     });
-    bumpRefresh();
-  };
-
-  const handleCreateFood = () => {
-    const cals = Number.parseInt(kcal, 10) || 0;
-    const prot = Number.parseFloat(protein) || 0;
-    if (!foodName.trim() || cals <= 0) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    createFoodItem({
-      name: foodName.trim(),
-      calories: cals,
-      proteinG: prot,
-      carbsG: Math.round(Math.max(0, cals - prot * 4) / 6),
-      fatG: Math.round(Math.max(0, cals - prot * 4) / 27),
-    });
-    setFoodName('');
-    setKcal('');
-    setProtein('');
-    setCreating(false);
     bumpRefresh();
   };
 
@@ -112,7 +91,7 @@ export default function MealLoggerScreen() {
           </Text>
         </View>
         <Pressable
-          onPress={() => setCreating((v) => !v)}
+          onPress={() => setCreating(true)}
           style={{
             height: 40,
             paddingHorizontal: 12,
@@ -122,9 +101,9 @@ export default function MealLoggerScreen() {
             alignItems: 'center',
             gap: 4,
           }}>
-          {creating ? <X size={15} color={tokens.textBrand} /> : <Plus size={15} color={tokens.textBrand} />}
+          <Plus size={15} color={tokens.textBrand} />
           <Text style={{ fontSize: 12, fontWeight: FONT_WEIGHT.title, color: tokens.textBrand }}>
-            {creating ? (isEs ? 'Cerrar' : 'Close') : isEs ? 'Nuevo' : 'New'}
+            {isEs ? 'Nuevo' : 'New'}
           </Text>
         </Pressable>
       </View>
@@ -157,86 +136,6 @@ export default function MealLoggerScreen() {
             );
           })}
         </View>
-
-        {creating ? (
-          <View
-            style={{
-              backgroundColor: tokens.surface,
-              borderRadius: RADIUS.xl,
-              borderWidth: 1,
-              borderColor: tokens.brandPrimary,
-              padding: SPACING.lg,
-              gap: SPACING.sm,
-            }}>
-            <Text style={{ fontSize: 14, fontWeight: FONT_WEIGHT.title, color: tokens.text }}>
-              {isEs ? 'Crear alimento frecuente' : 'Create frequent food'}
-            </Text>
-            <TextInput
-              value={foodName}
-              onChangeText={setFoodName}
-              placeholder={isEs ? 'Nombre (ej. Yogur griego + nueces)' : 'Name (e.g. Greek yogurt + nuts)'}
-              placeholderTextColor={tokens.muted}
-              style={{
-                height: TOUCH_MIN,
-                paddingHorizontal: SPACING.md,
-                borderRadius: RADIUS.md,
-                backgroundColor: tokens.inputBg,
-                borderWidth: 1,
-                borderColor: tokens.inputBorder,
-                color: tokens.text,
-              }}
-            />
-            <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
-              <TextInput
-                value={kcal}
-                onChangeText={setKcal}
-                keyboardType="number-pad"
-                placeholder="kcal"
-                placeholderTextColor={tokens.muted}
-                style={{
-                  flex: 1,
-                  height: TOUCH_MIN,
-                  paddingHorizontal: SPACING.md,
-                  borderRadius: RADIUS.md,
-                  backgroundColor: tokens.inputBg,
-                  borderWidth: 1,
-                  borderColor: tokens.inputBorder,
-                  color: tokens.text,
-                }}
-              />
-              <TextInput
-                value={protein}
-                onChangeText={setProtein}
-                keyboardType="decimal-pad"
-                placeholder={isEs ? 'Proteína (g)' : 'Protein (g)'}
-                placeholderTextColor={tokens.muted}
-                style={{
-                  flex: 1,
-                  height: TOUCH_MIN,
-                  paddingHorizontal: SPACING.md,
-                  borderRadius: RADIUS.md,
-                  backgroundColor: tokens.inputBg,
-                  borderWidth: 1,
-                  borderColor: tokens.inputBorder,
-                  color: tokens.text,
-                }}
-              />
-            </View>
-            <Pressable
-              onPress={handleCreateFood}
-              style={{
-                height: TOUCH_MIN,
-                borderRadius: RADIUS.md,
-                backgroundColor: tokens.brandPrimary,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              <Text style={{ fontSize: 13, fontWeight: FONT_WEIGHT.title, color: tokens.onBrandPrimary }}>
-                {isEs ? 'Guardar en frecuentes' : 'Save to frequents'}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
 
         {/* Logged Items */}
         <View
@@ -318,6 +217,7 @@ export default function MealLoggerScreen() {
           ))}
         </View>
       </ScrollView>
+      <FrequentFoodSheet visible={creating} onClose={() => setCreating(false)} />
     </View>
   );
 }
