@@ -94,11 +94,29 @@ export function initDatabase(): void {
       breathing_minutes INTEGER NOT NULL DEFAULT 0, active_calories_burned INTEGER NOT NULL DEFAULT 0,
       source TEXT NOT NULL DEFAULT 'local', updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS daily_checkins (
+      id TEXT PRIMARY KEY NOT NULL, date_iso TEXT NOT NULL UNIQUE, energy_level INTEGER NOT NULL DEFAULT 3,
+      sleep_quality INTEGER NOT NULL DEFAULT 3, mood_level INTEGER NOT NULL DEFAULT 3,
+      sleep_hours REAL NOT NULL DEFAULT 7.5, notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS body_measurements (
+      id TEXT PRIMARY KEY NOT NULL, date_iso TEXT NOT NULL, weight_kg REAL, waist_cm REAL,
+      chest_cm REAL, arm_cm REAL, thigh_cm REAL, notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
+    CREATE TABLE IF NOT EXISTS progress_photos (
+      id TEXT PRIMARY KEY NOT NULL, date_iso TEXT NOT NULL, uri TEXT NOT NULL,
+      pose TEXT NOT NULL DEFAULT 'front', weight_kg REAL, notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+    );
     CREATE INDEX IF NOT EXISTS idx_workout_sessions_finished ON workout_sessions(status, finished_at);
     CREATE INDEX IF NOT EXISTS idx_workout_sets_session ON workout_sets(session_id);
     CREATE INDEX IF NOT EXISTS idx_nutrition_logs_date ON nutrition_logs(date_iso);
     CREATE INDEX IF NOT EXISTS idx_water_logs_date ON water_logs(date_iso);
     CREATE INDEX IF NOT EXISTS idx_fasting_sessions_status ON fasting_sessions(status, started_at);
+    CREATE INDEX IF NOT EXISTS idx_body_measurements_date ON body_measurements(date_iso);
+    CREATE INDEX IF NOT EXISTS idx_progress_photos_date ON progress_photos(date_iso);
   `);
 
   seedInitialData();

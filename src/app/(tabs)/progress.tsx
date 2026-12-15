@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import { type Href, router } from 'expo-router';
+import { Camera, Trophy } from 'lucide-react-native';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,8 +9,8 @@ import { Card } from '@/components/atoms/Card';
 import { MonthlyCalendar } from '@/components/molecules/MonthlyCalendar';
 import { MuscleHeatmap } from '@/components/molecules/MuscleHeatmap';
 import { getRecentSessions, getTrainedDaysInMonth, getWeeklyCompletedSetsAndMeta } from '@/db/database';
+import { useDbSnapshot } from '@/db/useDbSnapshot';
 import { calculateMuscleVolume, type MuscleGroup } from '@/features/workouts/engine';
-import { useAppStore } from '@/store/appStore';
 import { useAppTheme } from '@/theme/themeContext';
 import { FONT_WEIGHT, RADIUS, SPACING } from '@/theme/tokens';
 
@@ -36,22 +38,20 @@ export default function ProgressScreen() {
   const { tokens } = useAppTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const refreshTick = useAppStore((s) => s.refreshTick);
 
   const now = new Date();
   const [side, setSide] = useState<'front' | 'back'>('front');
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup>('chest');
   const [selectedDay, setSelectedDay] = useState<number>(now.getDate());
 
-  const { volume, recentSessions, trainedDays } = useMemo(() => {
-    void refreshTick;
+  const { volume, recentSessions, trainedDays } = useDbSnapshot(() => {
     const { sets, metaMap } = getWeeklyCompletedSetsAndMeta();
     return {
       volume: calculateMuscleVolume(sets, metaMap),
       recentSessions: getRecentSessions(5),
       trainedDays: getTrainedDaysInMonth(now.getFullYear(), now.getMonth()),
     };
-  }, [refreshTick]);
+  });
 
   const currentSummary = volume[selectedMuscle];
   const statusColor =
@@ -120,6 +120,48 @@ export default function ProgressScreen() {
             </Pressable>
           ))}
         </View>
+      </View>
+
+      {/* v1.1 Quick Tools: Strength Ranks + Body & Photos */}
+      <View style={{ flexDirection: 'row', gap: SPACING.sm }}>
+        <Pressable
+          onPress={() => router.push('/ranks' as Href)}
+          style={{
+            flex: 1,
+            height: 44,
+            borderRadius: RADIUS.lg,
+            backgroundColor: tokens.surface,
+            borderWidth: 1,
+            borderColor: tokens.border,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}>
+          <Trophy size={15} color={tokens.textWarm} />
+          <Text style={{ fontSize: 12, fontWeight: FONT_WEIGHT.title, color: tokens.text }}>
+            {lang === 'en' ? 'Strength Ranks' : 'Rangos'}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/body-progress' as Href)}
+          style={{
+            flex: 1,
+            height: 44,
+            borderRadius: RADIUS.lg,
+            backgroundColor: tokens.surface,
+            borderWidth: 1,
+            borderColor: tokens.border,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}>
+          <Camera size={15} color={tokens.textBrand} />
+          <Text style={{ fontSize: 12, fontWeight: FONT_WEIGHT.title, color: tokens.text }}>
+            {lang === 'en' ? 'Body & Photos' : 'Medidas y Fotos'}
+          </Text>
+        </Pressable>
       </View>
 
       {/* Heatmap Card */}
