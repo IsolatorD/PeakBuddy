@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { FormBottomSheet } from '@/components/molecules/FormBottomSheet';
+import { APP_LANG } from '@/constants/appConstants';
 import { formatDurationHms, formatHoursMinutes } from '@/features/nutrition/fastingStats';
 import { useAppTheme } from '@/theme/themeContext';
 
@@ -21,7 +22,7 @@ export function FastingEndSheet({
 }: FastingEndSheetProps) {
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
 
   const targetSeconds = targetHours * 3600;
   const remainingSeconds = Math.max(0, targetSeconds - elapsedSeconds);

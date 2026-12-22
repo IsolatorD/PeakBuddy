@@ -4,18 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { APP_LANG } from '@/constants/appConstants';
 import { useActiveWorkoutStore } from '@/store/activeWorkoutStore';
 import { useAppTheme } from '@/theme/themeContext';
 
 import { WORKOUT_BANNER_TICK_MS } from './ActiveWorkoutBanner.constants';
+import { formatBannerElapsed } from './ActiveWorkoutBanner.helpers';
 import { styles } from './ActiveWorkoutBanner.styles';
 import type { ActiveWorkoutBannerProps } from './ActiveWorkoutBannerInterface';
-
-function formatElapsed(sec: number): string {
-  const mins = Math.floor(sec / 60);
-  const rem = sec % 60;
-  return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-}
 
 export function ActiveWorkoutBanner({ bottomOffset }: ActiveWorkoutBannerProps) {
   const { tokens } = useAppTheme();
@@ -32,7 +28,7 @@ export function ActiveWorkoutBanner({ bottomOffset }: ActiveWorkoutBannerProps) 
 
   if (!session) return null;
 
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
   const elapsedSec = Math.max(0, Math.floor((nowMs - session.startedAtMs) / 1000));
   const completedSets = session.exercises.reduce(
     (acc, ex) => acc + ex.sets.filter((s) => s.done).length,
@@ -57,7 +53,7 @@ export function ActiveWorkoutBanner({ bottomOffset }: ActiveWorkoutBannerProps) 
               {session.routineName}
             </Text>
             <Text style={[styles.subtitle, { color: tokens.textBrand }]}>
-              {formatElapsed(elapsedSec)} · {completedSets}{' '}
+              {formatBannerElapsed(elapsedSec)} · {completedSets}{' '}
               {isEs ? 'series hechas' : 'sets done'}
             </Text>
           </View>

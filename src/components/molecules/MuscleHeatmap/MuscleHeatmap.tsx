@@ -5,7 +5,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type { MuscleGroup } from '@/features/workouts/engine';
 import { useAppTheme } from '@/theme/themeContext';
 
-import { HEATMAP_DIMENSIONS } from './MuscleHeatmap.constants';
+import { HEATMAP_DIMENSIONS, MUSCLE_HEATMAP_SIDE } from './MuscleHeatmap.constants';
 import { styles } from './MuscleHeatmap.styles';
 import type { MuscleHeatmapProps } from './MuscleHeatmapInterface';
 
@@ -30,7 +30,7 @@ export function MuscleHeatmap({ side, volume, selectedMuscle, onSelectMuscle }: 
         <Circle cx="110" cy="24" r="15" fill={tokens.muscleIdle} />
         <Rect x="103" y="38" width="14" height="10" rx="5" fill={tokens.muscleIdle} />
 
-        {side === 'front' ? (
+        {side === MUSCLE_HEATMAP_SIDE.FRONT ? (
           <>
             <Path onPress={() => onSelectMuscle('shoulders')} d="M74 52 C60 52 54 62 56 76 C62 78 72 74 76 66 Z" fill={fillFor('shoulders')} stroke={strokeFor('shoulders')} strokeWidth={strokeWidthFor('shoulders')} />
             <Path onPress={() => onSelectMuscle('shoulders')} d="M146 52 C160 52 166 62 164 76 C158 78 148 74 144 66 Z" fill={fillFor('shoulders')} stroke={strokeFor('shoulders')} strokeWidth={strokeWidthFor('shoulders')} />

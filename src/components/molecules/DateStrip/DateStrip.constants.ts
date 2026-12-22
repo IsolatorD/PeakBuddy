@@ -1,5 +1,11 @@
 import type { DateStripDayItem, DateStripStatus } from './DateStripInterface';
 
+export const DATE_STRIP_STATUS = {
+  NONE: 'none',
+  PARTIAL: 'partial',
+  DONE: 'done',
+} as const;
+
 export const WEEKDAY_SHORT_ES = ['D', 'L', 'M', 'X', 'J', 'V', 'S'] as const;
 export const WEEKDAY_SHORT_EN = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
 

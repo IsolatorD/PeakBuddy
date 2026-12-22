@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { FormBottomSheet } from '@/components/molecules/FormBottomSheet';
+import { APP_LANG } from '@/constants/appConstants';
 import { createFoodItem } from '@/db/database';
 import { useAppStore } from '@/store/appStore';
 import { useAppTheme } from '@/theme/themeContext';
@@ -16,7 +17,7 @@ export function FrequentFoodSheet({ visible, onClose }: FrequentFoodSheetProps) 
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
 
   const [foodName, setFoodName] = useState('');
   const [kcal, setKcal] = useState('');

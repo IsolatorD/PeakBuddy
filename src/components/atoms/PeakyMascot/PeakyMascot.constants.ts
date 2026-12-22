@@ -9,7 +9,12 @@ export const PEAKY_COLORS = {
   cheeks: '#FB7185',
 } as const;
 
+export const PEAKY_MOOD = {
+  HAPPY: 'happy',
+  CELEBRATE: 'celebrate',
+} as const;
+
 export const PEAKY_DEFAULTS = {
   size: 64,
-  mood: 'happy',
+  mood: PEAKY_MOOD.HAPPY,
 } as const;

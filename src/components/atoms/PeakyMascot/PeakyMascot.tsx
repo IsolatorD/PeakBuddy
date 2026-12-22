@@ -1,11 +1,12 @@
 import React from 'react';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { PEAKY_COLORS, PEAKY_DEFAULTS } from './PeakyMascot.constants';
+import { PEAKY_COLORS, PEAKY_DEFAULTS, PEAKY_MOOD } from './PeakyMascot.constants';
 import type { PeakyMascotProps } from './PeakyMascotInterface';
 
 export function PeakyMascot({ size = PEAKY_DEFAULTS.size, mood = PEAKY_DEFAULTS.mood }: PeakyMascotProps) {
-  const glow = mood === 'celebrate' ? PEAKY_COLORS.glowCelebrate : PEAKY_COLORS.glowHappy;
+  const isCelebrate = mood === PEAKY_MOOD.CELEBRATE;
+  const glow = isCelebrate ? PEAKY_COLORS.glowCelebrate : PEAKY_COLORS.glowHappy;
 
   return (
     <Svg width={size} height={size} viewBox="0 0 80 80" fill="none">
@@ -31,7 +32,7 @@ export function PeakyMascot({ size = PEAKY_DEFAULTS.size, mood = PEAKY_DEFAULTS.
       <Circle cx="49.2" cy="44.8" r="1.2" fill="#FFFFFF" />
       <Ellipse cx="25" cy="51" rx="3.8" ry="2.2" fill={PEAKY_COLORS.cheeks} fillOpacity={0.6} />
       <Ellipse cx="55" cy="51" rx="3.8" ry="2.2" fill={PEAKY_COLORS.cheeks} fillOpacity={0.6} />
-      {mood === 'celebrate' ? (
+      {isCelebrate ? (
         <>
           <Path d="M34 52 Q40 59 46 52 Z" fill={PEAKY_COLORS.eyes} />
           <Path d="M36.5 55 Q40 57 43.5 55" stroke={PEAKY_COLORS.cheeks} strokeWidth={1.8} strokeLinecap="round" />

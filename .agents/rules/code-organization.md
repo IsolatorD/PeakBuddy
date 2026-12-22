@@ -23,24 +23,27 @@ Screen (src/app/) → Organism (src/features/<dominio>/components/) → Molecule
 
 ### Regla de Nomenclatura y Carpeta Dedicada
 - **Componentes UI** (*Atoms, Molecules, Organisms*) — carpeta y archivos en **`PascalCase`** (primera letra en mayúscula):
-  - `ProgressBar/ProgressBar.tsx`, `ProgressBar.styles.ts`, `ProgressBarInterface.d.ts`, `ProgressBar.constants.ts`, `ProgressBar.test.ts(x)` e `index.ts`.
+  - `ProgressBar/ProgressBar.tsx`, `ProgressBar.styles.ts`, `ProgressBarInterface.d.ts`, `ProgressBar.constants.ts`, `ProgressBar.helpers.ts`, `ProgressBar.helpers.test.ts` e `index.ts`.
 - **Hooks, contextos, stores, repositorios, helpers y utilidades** — carpeta y archivos en **`camelCase`** (primera letra en minúscula):
   - `useTodayDashboard/useTodayDashboard.ts`, `useTodayDashboardInterface.d.ts`, `useTodayDashboard.test.ts`, `index.ts`.
   - `themeContext/themeContext.tsx`, `themeContextInterface.d.ts`, `index.ts`.
   - `appStore/appStore.ts`, `appStoreInterface.d.ts`, `index.ts`.
-- **Cero interfaces inline y estilos siempre separados:**
+- **Cero interfaces inline, estilos separados, cero *magic strings* y helpers puros separados:**
   - Todas las interfaces/tipos de un componente, hook, contexto o store viven en su `*Interface.d.ts` (nunca declaradas inline dentro del `.ts`/`.tsx`).
   - Todos los componentes UI con estilos llevan su propio `ComponentName.styles.ts` (`StyleSheet.create`).
+  - Todas las comparaciones contra strings (`status === 'none'`, `side === 'front'`, `language === 'en'`, etc.) deben hacerse contra constantes tipadas (`as const`) importadas desde `ComponentName.constants.ts` (cero *magic strings* inline).
+  - Todas las funciones puras usadas por un componente que no dependan de su estado/hooks (formateo, cálculos, mapeos, filtros) deben vivir en `ComponentName.helpers.ts` con su test colocado en `ComponentName.helpers.test.ts`.
 - **Rutas de Expo Router (`src/app/**`)**: siguen nombres de ruta en minúscula (`index.tsx`, `_layout.tsx`, `workout/[routineId].tsx`) porque definen los paths de navegación; los organismos/componentes que montan siguen `PascalCase`.
 
 ```text
 # Atom / Molecule / Organism (PascalCase)
 ProgressBar/
-├── ProgressBar.tsx              # Vista pura
+├── ProgressBar.tsx              # Vista pura (sin lógica pura ni magic strings)
 ├── ProgressBar.styles.ts        # StyleSheet.create separado (obligatorio)
 ├── ProgressBarInterface.d.ts    # Interfaces de props y tipos locales
-├── ProgressBar.constants.ts     # Constantes tipadas (as const) y variantes
-├── ProgressBar.test.ts(x)       # Tests unitarios colocados
+├── ProgressBar.constants.ts     # Constantes tipadas (as const) para strings y variantes
+├── ProgressBar.helpers.ts       # Funciones puras (sin dependencia del state)
+├── ProgressBar.helpers.test.ts  # Tests unitarios de los helpers
 └── index.ts                     # Re-export limpio
 
 # Hook / Contexto / Store (camelCase)

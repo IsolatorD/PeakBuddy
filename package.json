@@ -56,7 +56,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/features/workouts/engine.test.ts src/components/atoms/ProgressBar/ProgressBar.test.ts src/components/molecules/MonthlyCalendar/MonthlyCalendar.test.ts src/components/molecules/DateStrip/DateStrip.test.ts src/components/molecules/FormBottomSheet/FormBottomSheet.test.ts src/features/ranks/rankEngine/rankEngine.test.ts src/features/gps/gpsEngine/gpsEngine.test.ts src/features/nutrition/fastingStats/fastingStats.test.ts"
+    "check:arch": "node ./scripts/check-arch.mjs",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "private": true
 }

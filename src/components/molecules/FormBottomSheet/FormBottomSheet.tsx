@@ -22,6 +22,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { PLATFORM_OS } from '@/constants/appConstants';
 import { useAppTheme } from '@/theme/themeContext';
 import { SPACING } from '@/theme/tokens';
 
@@ -130,7 +131,7 @@ export function FormBottomSheet({
       onRequestClose={animateDismiss}>
       <GestureHandlerRootView style={styles.root}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === PLATFORM_OS.IOS ? 'padding' : 'height'}
           style={styles.overlay}>
           <Animated.View style={[styles.backdrop, backdropAnimatedStyle]}>
             <Pressable

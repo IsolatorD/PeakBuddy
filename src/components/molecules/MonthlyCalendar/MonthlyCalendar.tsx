@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { APP_LANG } from '@/constants/appConstants';
 import { useAppTheme } from '@/theme/themeContext';
 
 import { buildMonthCells, CALENDAR_MONTH_NAMES, CALENDAR_WEEKDAYS } from './MonthlyCalendar.constants';
@@ -27,7 +28,7 @@ export function MonthlyCalendar({
       <View style={styles.header}>
         <Text style={[styles.monthTitle, { color: tokens.text }]}>{monthLabel}</Text>
         <Text style={[styles.trainedCount, { color: tokens.textBrand }]}>
-          {trainedDays.length} {language === 'en' ? 'days' : 'días'}
+          {trainedDays.length} {language === APP_LANG.EN ? 'days' : 'días'}
         </Text>
       </View>
 

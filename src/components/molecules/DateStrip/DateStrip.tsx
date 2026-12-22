@@ -8,6 +8,7 @@ import { useAppTheme } from '@/theme/themeContext';
 import {
   buildDateStripDays,
   DATE_STRIP_DEFAULTS,
+  DATE_STRIP_STATUS,
   formatDateHeader,
 } from './DateStrip.constants';
 import { styles } from './DateStrip.styles';
@@ -72,7 +73,7 @@ export function DateStrip({
                   ]}>
                   {day.weekdayLabel}
                 </Text>
-                {day.status === 'done' ? (
+                {day.status === DATE_STRIP_STATUS.DONE ? (
                   <View style={[styles.doneBadge, { backgroundColor: tokens.brandPrimary }]}>
                     <Check size={9} color={tokens.onBrandPrimary} strokeWidth={3} />
                   </View>
@@ -103,7 +104,7 @@ export function DateStrip({
                 </Text>
               </View>
 
-              {day.status === 'partial' ? (
+              {day.status === DATE_STRIP_STATUS.PARTIAL ? (
                 <View style={[styles.partialDot, { backgroundColor: tokens.textWarm }]} />
               ) : (
                 <View style={styles.dotSpacer} />

@@ -7,6 +7,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { DateStrip, type DateStripStatus } from '@/components/molecules/DateStrip';
 import { FormBottomSheet } from '@/components/molecules/FormBottomSheet';
+import { APP_LANG } from '@/constants/appConstants';
 import { todayIso } from '@/db/database';
 import { formatHoursMinutes } from '@/features/nutrition/fastingStats';
 import { FASTING_PROTOCOLS } from '@/features/nutrition/hooks/useNutritionToday';
@@ -16,22 +17,13 @@ import {
   FASTING_ARC_CIRCUMFERENCE,
   FASTING_ARC_RADIUS,
   FASTING_ARC_SIZE,
+  FASTING_MILESTONE_ID,
   FASTING_MILESTONES,
   START_OFFSET_PRESETS,
 } from './FastingDetailSheet.constants';
+import { formatDayAndTime, formatShortTime } from './FastingDetailSheet.helpers';
 import { styles } from './FastingDetailSheet.styles';
 import type { FastingDetailSheetProps } from './FastingDetailSheetInterface';
-
-function formatShortTime(d: Date): string {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function formatDayAndTime(d: Date, isEs: boolean): string {
-  const monthsEs = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const m = isEs ? monthsEs[d.getMonth()] : monthsEn[d.getMonth()];
-  return `${d.getDate()} ${m} ${formatShortTime(d)}`;
-}
 
 export function FastingDetailSheet({
   visible,
@@ -51,7 +43,7 @@ export function FastingDetailSheet({
 }: FastingDetailSheetProps) {
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
 
   const [selectedDay, setSelectedDay] = useState(todayIso());
   const [editingStart, setEditingStart] = useState(false);
@@ -95,9 +87,9 @@ export function FastingDetailSheet({
   };
 
   const renderMilestoneIcon = (id: string, color: string) => {
-    if (id === 'digestion') return <Droplet size={14} color={color} />;
-    if (id === 'glycogen') return <Zap size={14} color={color} />;
-    if (id === 'fat_burn') return <Flame size={14} color={color} />;
+    if (id === FASTING_MILESTONE_ID.DIGESTION) return <Droplet size={14} color={color} />;
+    if (id === FASTING_MILESTONE_ID.GLYCOGEN) return <Zap size={14} color={color} />;
+    if (id === FASTING_MILESTONE_ID.FAT_BURN) return <Flame size={14} color={color} />;
     return <Heart size={14} color={color} />;
   };
 

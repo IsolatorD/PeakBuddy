@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { PeakyMascot } from '@/components/atoms/PeakyMascot';
 import { FormBottomSheet } from '@/components/molecules/FormBottomSheet';
 import { StepperRow } from '@/components/molecules/StepperRow';
+import { APP_LANG } from '@/constants/appConstants';
 import { getTodayCheckin, saveTodayCheckin } from '@/db/database';
 import { useAppStore } from '@/store/appStore';
 import { useAppTheme } from '@/theme/themeContext';
@@ -19,7 +20,7 @@ export function CheckInSheet({ visible, onClose }: CheckInSheetProps) {
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
 
   const [energy, setEnergy] = useState(4);
   const [sleepQuality, setSleepQuality] = useState(4);

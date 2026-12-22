@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { PeakyMascot } from '@/components/atoms/PeakyMascot';
+import { APP_LANG } from '@/constants/appConstants';
 import { useAppTheme } from '@/theme/themeContext';
 
 import { styles } from './ErrorFallback.styles';
@@ -11,7 +12,7 @@ import type { ErrorFallbackProps } from './ErrorFallbackInterface';
 export function ErrorFallback({ eventId, resetError }: ErrorFallbackProps) {
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
 
   return (
     <View style={[styles.screen, { backgroundColor: tokens.bg }]}>

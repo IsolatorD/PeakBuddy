@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { FormBottomSheet } from '@/components/molecules/FormBottomSheet';
 import { StepperRow } from '@/components/molecules/StepperRow';
+import { APP_LANG } from '@/constants/appConstants';
 import { addDailyActivity, getUserProfile, saveCompletedWorkout } from '@/db/database';
 import { calculateMetCalories, type Discipline, type IntensityLevel } from '@/features/workouts/engine';
 import { useAppStore } from '@/store/appStore';
@@ -23,7 +24,7 @@ export function DisciplineLoggerSheet({
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
 
   const profile = getUserProfile();
   const [discipline, setDiscipline] = useState<Discipline>(initialDiscipline);

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { FormBottomSheet } from '@/components/molecules/FormBottomSheet';
+import { APP_LANG } from '@/constants/appConstants';
 import { createCustomExercise } from '@/db/database';
 import type { MuscleGroup } from '@/features/workouts/engine';
 import { useAppStore } from '@/store/appStore';
@@ -17,7 +18,7 @@ export function CustomExerciseSheet({ visible, onClose }: CustomExerciseSheetPro
   const { tokens } = useAppTheme();
   const { i18n } = useTranslation();
   const bumpRefresh = useAppStore((s) => s.bumpRefresh);
-  const isEs = i18n.language !== 'en';
+  const isEs = i18n.language !== APP_LANG.EN;
 
   const [name, setName] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup>('chest');
