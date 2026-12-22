@@ -29,5 +29,6 @@ export interface UseActiveWorkoutReturn {
   addSet: (exIdx: number) => void;
   adjustRest: (deltaSec: number) => void;
   skipRest: () => void;
+  discardWorkout: () => void;
   finishWorkout: () => void;
 }

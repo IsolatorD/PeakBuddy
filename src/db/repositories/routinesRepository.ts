@@ -9,7 +9,21 @@ export interface RoutineSummary {
   name: string;
   description: string;
   discipline: Discipline;
+  scheduledDays: number[];
   exerciseCount: number;
+}
+
+function parseScheduledDays(raw: string | null | undefined): number[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((n): n is number => typeof n === 'number' && n >= 0 && n <= 6)
+      .sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
 }
 
 export interface RoutineExerciseDetail {
@@ -29,6 +43,7 @@ export function listRoutines(): RoutineSummary[] {
       name: routines.name,
       description: routines.description,
       discipline: routines.discipline,
+      scheduledDaysJson: routines.scheduledDaysJson,
       exerciseCount: count(routineExercises.id),
     })
     .from(routines)
@@ -37,7 +52,14 @@ export function listRoutines(): RoutineSummary[] {
     .groupBy(routines.id)
     .orderBy(asc(routines.sortOrder))
     .all()
-    .map((r) => ({ ...r, discipline: r.discipline as Discipline }));
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      discipline: r.discipline as Discipline,
+      scheduledDays: parseScheduledDays(r.scheduledDaysJson),
+      exerciseCount: r.exerciseCount,
+    }));
 }
 
 export function getRoutineExercises(routineId: string): RoutineExerciseDetail[] {
@@ -62,14 +84,18 @@ export function saveRoutineWithExercises(params: {
   id?: string;
   name: string;
   description?: string;
+  scheduledDays?: number[];
   items: Array<{ exerciseId: string; targetSets: number; repRangeMin: number; repRangeMax: number; restSeconds: number }>;
 }): string {
   const ts = nowIso();
   const routineId = params.id ?? newId();
+  const scheduledDaysJson = JSON.stringify(
+    Array.from(new Set((params.scheduledDays ?? []).filter((d) => d >= 0 && d <= 6))).sort((a, b) => a - b),
+  );
 
   if (params.id) {
     db.update(routines)
-      .set({ name: params.name, description: params.description ?? '', updatedAt: ts })
+      .set({ name: params.name, description: params.description ?? '', scheduledDaysJson, updatedAt: ts })
       .where(eq(routines.id, routineId))
       .run();
     db.delete(routineExercises).where(eq(routineExercises.routineId, routineId)).run();
@@ -80,6 +106,7 @@ export function saveRoutineWithExercises(params: {
         name: params.name,
         description: params.description ?? '',
         discipline: 'gym',
+        scheduledDaysJson,
         isTemplate: 0,
         sortOrder: 99,
         createdAt: ts,

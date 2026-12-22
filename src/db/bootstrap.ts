@@ -36,7 +36,8 @@ export function initDatabase(): void {
     );
     CREATE TABLE IF NOT EXISTS routines (
       id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
-      discipline TEXT NOT NULL DEFAULT 'gym', is_template INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0,
+      discipline TEXT NOT NULL DEFAULT 'gym', scheduled_days_json TEXT NOT NULL DEFAULT '[]',
+      is_template INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
     );
     CREATE TABLE IF NOT EXISTS routine_exercises (
@@ -119,6 +120,13 @@ export function initDatabase(): void {
     CREATE INDEX IF NOT EXISTS idx_progress_photos_date ON progress_photos(date_iso);
   `);
 
+  // Safe migration for existing local databases created before scheduled_days_json
+  try {
+    expoDb.execSync(`ALTER TABLE routines ADD COLUMN scheduled_days_json TEXT NOT NULL DEFAULT '[]';`);
+  } catch {
+    // Column already exists
+  }
+
   seedInitialData();
 }
 
@@ -155,6 +163,7 @@ function seedInitialData(): void {
 
   const [rCount] = db.select({ value: count() }).from(routines).all();
   if (!rCount || rCount.value === 0) {
+    const defaultDays = [[0, 3], [1, 4], [2, 5]];
     SEED_ROUTINES.forEach((rt, idx) => {
       db.insert(routines)
         .values({
@@ -162,6 +171,7 @@ function seedInitialData(): void {
           name: rt.name,
           description: rt.description,
           discipline: rt.discipline,
+          scheduledDaysJson: JSON.stringify(defaultDays[idx] ?? []),
           isTemplate: 0,
           sortOrder: idx,
           createdAt: ts,

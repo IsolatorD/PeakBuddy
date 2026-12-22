@@ -1,10 +1,12 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { BarChart3, Dumbbell, Home, Leaf } from 'lucide-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getUserProfile } from '@/db/database';
+import { useDbSnapshot } from '@/db/useDbSnapshot';
 import { ActiveWorkoutBanner } from '@/features/workouts/components/ActiveWorkoutBanner';
 import { useAppTheme } from '@/theme/themeContext';
 
@@ -12,8 +14,13 @@ export default function TabsLayout() {
   const { tokens } = useAppTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const onboardingDone = useDbSnapshot(() => getUserProfile().onboarding_completed === 1);
 
   const tabBarHeight = 60 + insets.bottom;
+
+  if (!onboardingDone) {
+    return <Redirect href="/onboarding" />;
+  }
 
   return (
     <View style={{ flex: 1 }}>

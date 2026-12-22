@@ -57,6 +57,14 @@ export function useActiveWorkout(routineId?: string): UseActiveWorkoutReturn {
     addSet,
     adjustRest,
     skipRest,
+    discardWorkout: () => {
+      Haptics.selectionAsync();
+      trackBreadcrumb('workout', 'Discarded active workout', {
+        routineId: activeSession.routineId,
+      });
+      clearSession();
+      router.back();
+    },
     finishWorkout: () => {
       void cancelRestTimerNotification();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

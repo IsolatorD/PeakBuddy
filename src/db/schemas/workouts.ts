@@ -22,6 +22,7 @@ export const routines = sqliteTable('routines', {
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
   discipline: text('discipline').notNull().default('gym'),
+  scheduledDaysJson: text('scheduled_days_json').notNull().default('[]'),
   isTemplate: integer('is_template').notNull().default(0),
   sortOrder: integer('sort_order').notNull().default(0),
   createdAt: text('created_at').notNull(),
